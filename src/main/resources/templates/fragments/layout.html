@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <title th:text="${titulo} + ' | BAT Dashboard'">BAT Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script th:src="@{/js/app.js}" defer></script>
+    <script>
+        /* Restaura estado da sidebar antes da renderizacao (evita flash) */
+        try {
+            if (localStorage.getItem('bat-sidebar') === 'collapsed') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (e) {}
+    </script>
+
+</head>
+<body>
+
+<aside class="sidebar" th:fragment="sidebar(active)">
+    <div class="sidebar-brand">
+        <img class="logo-bat" th:src="@{/bat_logo.png}" alt="BAT">
+        <button class="sidebar-collapse" type="button" onclick="toggleSidebar()" aria-label="Recolher menu" title="Recolher/expandir menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+    </div>
+    <nav class="sidebar-nav">
+        <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active' : ''" title="Painel Geral">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            <span class="nav-label">Painel Geral</span>
+        </a>
+        <a th:href="@{/chamados}" th:classappend="${active == 'chamados'} ? 'active' : ''" title="Chamados">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="nav-label">Chamados</span>
+            <span class="nav-badge" th:if="${totalAbertos != null and totalAbertos > 0}" th:text="${totalAbertos}">0</span>
+        </a>
+        <a th:href="@{/kanban}" th:classappend="${active == 'kanban'} ? 'active' : ''" title="Quadro Kanban">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="18"/><rect x="9.5" y="3" width="6" height="12"/><rect x="16" y="3" width="5" height="15"/></svg>
+            <span class="nav-label">Quadro Kanban</span>
+        </a>
+        <a th:href="@{/chamados/novo}" th:classappend="${active == 'novo'} ? 'active' : ''" title="Abrir Chamado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+            <span class="nav-label">Abrir Chamado</span>
+        </a>
+        <a th:href="@{/ranking}" th:classappend="${active == 'ranking'} ? 'active' : ''" title="Ranking de Tecnicos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0zM17 4h3v2a3 3 0 0 1-3 3M7 4H4v2a3 3 0 0 0 3 3"/></svg>
+            <span class="nav-label">Ranking de Técnicos</span>
+        </a>
+        <a th:href="@{/maquinas}" th:classappend="${active == 'maquinas'} ? 'active' : ''" title="Maquinas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="nav-label">Máquinas</span>
+        </a>
+        <a th:href="@{/relatorios}" th:classappend="${active == 'relatorios'} ? 'active' : ''" title="Relatorios">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+            <span class="nav-label">Relatórios</span>
+        </a>
+        <a th:href="@{/api/metricas}" th:classappend="${active == 'api'} ? 'active' : ''" title="API de Metricas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+            <span class="nav-label">API de Métricas</span>
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        BAT Brasil &middot; Uberlândia &middot; SENAI 2026
+    </div>
+</aside>
+
+<header class="topbar" th:fragment="topbar(titulo)">
+    <button class="sidebar-toggle" type="button" onclick="toggleSidebar()" aria-label="Alternar menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+    </button>
+    <div class="topbar-titulo">
+        <h1 th:text="${titulo}">Titulo</h1>
+        <p>Sistema de gestão de chamados de manutenção industrial</p>
+    </div>
+    <div class="topbar-actions">
+        <div class="notif-wrap">
+            <button class="notif-btn" type="button" onclick="toggleNotif(event)" aria-label="Notificacoes">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span class="notif-badge" th:if="${totalAlertas != null and totalAlertas > 0}" th:text="${totalAlertas}">0</span>
+                <span class="notif-badge vazio" th:if="${totalAlertas == null or totalAlertas == 0}">0</span>
+            </button>
+            <div class="notif-panel" id="notifPanel">
+                <div class="notif-panel-head">
+                    <h3>Notificacoes</h3>
+                    <form th:action="@{/notificacoes/marcar-todas-lidas}" method="post" style="margin:0;">
+                        <button type="submit" class="limpar-link" style="background:none;border:none;cursor:pointer;font-family:inherit;">Marcar todas como lidas</button>
+                    </form>
+                </div>
+                <div class="notif-list" th:if="${ultimasNotificacoes != null and !ultimasNotificacoes.isEmpty()}">
+                    <div class="notif-item" th:each="n : ${ultimasNotificacoes}">
+                        <span class="notif-tag"
+                              th:classappend="${n.tipo.name() == 'ALERTA_30MIN'} ? 'tag-alerta' : (${n.tipo.name() == 'ESCALACAO'} ? 'tag-escalacao' : 'tag-conclusao')"
+                              th:text="${n.tipo.name() == 'ALERTA_30MIN'} ? 'Alerta' : (${n.tipo.name() == 'ESCALACAO'} ? 'Escalacao' : 'Concluido')">
+                            Alerta
+                        </span>
+                        <div class="notif-body">
+                            <div class="notif-msg" th:text="${n.mensagem}">Mensagem</div>
+                            <div class="notif-time" th:text="${#temporals.format(n.dataEnvio, 'dd/MM/yyyy HH:mm')}">data</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="notif-empty" th:if="${ultimasNotificacoes == null or ultimasNotificacoes.isEmpty()}">
+                    Nenhuma notificacao no momento.
+                </div>
+            </div>
+        </div>
+        <div class="user-chip">
+            <div class="avatar" th:text="${usuarioLogadoNome != null and usuarioLogadoNome != '' ? usuarioLogadoNome.substring(0,2).toUpperCase() : '??'}">RB</div>
+            <span class="user-nome" th:text="${usuarioLogadoNome != null and usuarioLogadoNome != '' ? usuarioLogadoNome : 'Nao logado'}">Ricardo Barbosa</span>
+            <form th:action="@{/logout}" method="post" style="margin:0 0 0 8px;">
+                <button type="submit" class="btn-logout" title="Sair">Sair</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

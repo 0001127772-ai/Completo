@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="fragments/layout :: head('Quadro Kanban')"></head>
+  <body>
+    <div class="app">
+      <div th:replace="fragments/layout :: sidebar('kanban')"></div>
+
+      <div class="main">
+        <div th:replace="fragments/layout :: topbar('Quadro Kanban de Chamados')"></div>
+
+        <div class="content">
+          <div th:if="${sucesso}" class="alert-sucesso" th:text="${sucesso}"></div>
+
+          <div class="page-header">
+            <h1>Fluxo de Chamados</h1>
+            <a th:href="@{/chamados/novo}" class="btn-primario">Abrir novo chamado</a>
+          </div>
+
+          <p class="kanban-hint">
+            Arraste os cartões entre as colunas para atualizar o status do chamado em tempo real.
+          </p>
+
+          <div class="kanban-board" id="kanbanBoard">
+
+            <!-- ABERTO -->
+            <div class="kanban-col" data-status="ABERTO">
+              <div class="kanban-col-head">
+                <span><span class="kanban-dot dot-aberto"></span>Abertos</span>
+                <span class="kanban-count" th:text="${abertos.size()}">0</span>
+              </div>
+              <div class="kanban-cards" data-status="ABERTO">
+                <div class="kanban-card" draggable="true" th:each="c : ${abertos}" th:attr="data-id=${c.id}">
+                  <div class="kc-titulo" th:text="${c.titulo}">Titulo</div>
+                  <div class="kc-meta">
+                    <span class="kc-id" th:text="'#' + ${c.id}">#0</span>
+                    <span th:text="${c.maquina != null ? c.maquina.nome : '-'}">Maquina</span>
+                  </div>
+                </div>
+                <div class="kanban-empty" th:if="${abertos.isEmpty()}">Vazio</div>
+              </div>
+            </div>
+
+            <!-- EM_ANDAMENTO -->
+            <div class="kanban-col" data-status="EM_ANDAMENTO">
+              <div class="kanban-col-head">
+                <span><span class="kanban-dot dot-andamento"></span>Em andamento</span>
+                <span class="kanban-count" th:text="${emAndamento.size()}">0</span>
+              </div>
+              <div class="kanban-cards" data-status="EM_ANDAMENTO">
+                <div class="kanban-card" draggable="true" th:each="c : ${emAndamento}" th:attr="data-id=${c.id}">
+                  <div class="kc-titulo" th:text="${c.titulo}">Titulo</div>
+                  <div class="kc-meta">
+                    <span class="kc-id" th:text="'#' + ${c.id}">#0</span>
+                    <span th:text="${c.maquina != null ? c.maquina.nome : '-'}">Maquina</span>
+                  </div>
+                </div>
+                <div class="kanban-empty" th:if="${emAndamento.isEmpty()}">Vazio</div>
+              </div>
+            </div>
+
+            <!-- PAUSADO -->
+            <div class="kanban-col" data-status="PAUSADO">
+              <div class="kanban-col-head">
+                <span><span class="kanban-dot dot-pausado"></span>Pausados</span>
+                <span class="kanban-count" th:text="${pausados.size()}">0</span>
+              </div>
+              <div class="kanban-cards" data-status="PAUSADO">
+                <div class="kanban-card" draggable="true" th:each="c : ${pausados}" th:attr="data-id=${c.id}">
+                  <div class="kc-titulo" th:text="${c.titulo}">Titulo</div>
+                  <div class="kc-meta">
+                    <span class="kc-id" th:text="'#' + ${c.id}">#0</span>
+                    <span th:text="${c.maquina != null ? c.maquina.nome : '-'}">Maquina</span>
+                  </div>
+                </div>
+                <div class="kanban-empty" th:if="${pausados.isEmpty()}">Vazio</div>
+              </div>
+            </div>
+
+            <!-- ESCALADO -->
+            <div class="kanban-col" data-status="ESCALADO">
+              <div class="kanban-col-head">
+                <span><span class="kanban-dot dot-escalado"></span>Escalados</span>
+                <span class="kanban-count" th:text="${escalados.size()}">0</span>
+              </div>
+              <div class="kanban-cards" data-status="ESCALADO">
+                <div class="kanban-card" draggable="true" th:each="c : ${escalados}" th:attr="data-id=${c.id}">
+                  <div class="kc-titulo" th:text="${c.titulo}">Titulo</div>
+                  <div class="kc-meta">
+                    <span class="kc-id" th:text="'#' + ${c.id}">#0</span>
+                    <span th:text="${c.maquina != null ? c.maquina.nome : '-'}">Maquina</span>
+                  </div>
+                </div>
+                <div class="kanban-empty" th:if="${escalados.isEmpty()}">Vazio</div>
+              </div>
+            </div>
+
+            <!-- CONCLUIDO -->
+            <div class="kanban-col" data-status="CONCLUIDO">
+              <div class="kanban-col-head">
+                <span><span class="kanban-dot dot-concluido"></span>Concluídos</span>
+                <span class="kanban-count" th:text="${concluidos.size()}">0</span>
+              </div>
+              <div class="kanban-cards" data-status="CONCLUIDO">
+                <div class="kanban-card" draggable="true" th:each="c : ${concluidos}" th:attr="data-id=${c.id}">
+                  <div class="kc-titulo" th:text="${c.titulo}">Titulo</div>
+                  <div class="kc-meta">
+                    <span class="kc-id" th:text="'#' + ${c.id}">#0</span>
+                    <span th:text="${c.maquina != null ? c.maquina.nome : '-'}">Maquina</span>
+                  </div>
+                </div>
+                <div class="kanban-empty" th:if="${concluidos.isEmpty()}">Vazio</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var board = document.getElementById("kanbanBoard");
+        if (!board) return;
+        var dragged = null;
+
+        board.addEventListener("dragstart", function (e) {
+          var card = e.target.closest(".kanban-card");
+          if (!card) return;
+          dragged = card;
+          card.classList.add("dragging");
+        });
+
+        board.addEventListener("dragend", function () {
+          if (dragged) dragged.classList.remove("dragging");
+          dragged = null;
+          document.querySelectorAll(".kanban-col.dragover")
+            .forEach(function (c) { c.classList.remove("dragover"); });
+        });
+
+        document.querySelectorAll(".kanban-col").forEach(function (col) {
+          col.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            col.classList.add("dragover");
+          });
+          col.addEventListener("dragleave", function () {
+            col.classList.remove("dragover");
+          });
+          col.addEventListener("drop", function (e) {
+            e.preventDefault();
+            col.classList.remove("dragover");
+            if (!dragged) return;
+
+            var novoStatus = col.getAttribute("data-status");
+            var id = dragged.getAttribute("data-id");
+            var lista = col.querySelector(".kanban-cards");
+            var vazio = lista.querySelector(".kanban-empty");
+            if (vazio) vazio.remove();
+            lista.appendChild(dragged);
+            atualizarContadores();
+
+            fetch("/kanban/mover", {
+              method: "POST",
+              headers: csrfHeaders(),
+              body: JSON.stringify({ id: id, status: novoStatus })
+            })
+              .then(function (r) {
+                if (!r.ok) throw new Error("Falha ao mover");
+              })
+              .catch(function () {
+                alert("Nao foi possivel atualizar o status. Recarregando...");
+                location.reload();
+              });
+          });
+        });
+
+        function atualizarContadores() {
+          document.querySelectorAll(".kanban-col").forEach(function (col) {
+            var n = col.querySelectorAll(".kanban-card").length;
+            var badge = col.querySelector(".kanban-count");
+            if (badge) badge.textContent = n;
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
