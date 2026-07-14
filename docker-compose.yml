@@ -1,0 +1,22 @@
+services:
+  completo-app:
+    build: .
+    container_name: completo-app
+    restart: unless-stopped
+    ports:
+      - "8093:8080"
+    volumes:
+      - completo-data:/app/data
+    environment:
+      - TZ=America/Sao_Paulo
+
+  completo-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: completo-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://completo-app:8080
+    depends_on:
+      - completo-app
+
+volumes:
+  completo-data:

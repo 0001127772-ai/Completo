@@ -1,0 +1,11 @@
+target/
+data/
+.git/
+.gitignore
+*.md
+.DS_Store
+*.tmp
+run.log
+run.err
+.idea/
+.vscode/
